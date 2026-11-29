@@ -1,1 +1,1 @@
-# Bot package
+"""KasparovTool Telegram bot package."""
