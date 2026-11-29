@@ -1,65 +1,105 @@
-# KasparovTool Telegram Bot (Amvera)
+# KasparovTool Telegram Bot
 
-Python Telegram bot with mandatory channel subscription, prepaid query credits, manual payment approval, admin tools, and persistent SQLite storage.
+Telegram-бот с красивым кнопочным интерфейсом, подпиской на канал, тарифами и полным набором
+OSINT-проверок из KasparovTool. Покупка доступа — через **@kasparovtoolsup**.
 
-## Included in this starter build
+## Что умеет
 
-- Channel subscription gate (`CHANNEL_ID`, `CHANNEL_URL`).
-- One-credit-per-search accounting with atomic balance updates.
-- If the balance is zero, the search does not start and the bot offers top-up.
-- Manual top-up requests (`/topup 10`) and admin approval (`/approve REQUEST_ID`).
-- Admin commands: `/addcredits`, `/takecredits`, `/pending`, `/users`, `/stats`, `/block`.
-- Persistent SQLite database in `/data` on Amvera.
-- Public domain DNS/HTTPS diagnostics module.
+- ⚡ **Быстрый поиск** — отправь телефон, email, домен, VIN, ИНН или ник, бот сам определит тип.
+- 👤 **Люди** — телефон, email, username, ФИО, соцсети, GitHub.
+- 🌐 **Сеть** — домен/IP, DNS, Domain Intel, Wayback, URLScan, сканирование.
+- 🚗 **Транспорт** — VIN, автомобиль, номерной знак.
+- 🏢 **Бизнес** — ИНН, компания, реестры.
+- 🪙 **Крипто** — BTC, ETH, LTC, TRX: баланс и активность.
+- 🕵️ **OSINT** — досье (username/domain/Hunter) с PDF, Google Dorks, утечки,
+  поиск по лицу/фото, документы, Pro OSINT, даркнет, Holehe, SpiderFoot.
 
-## Important scope note
+Результаты оформлены карточками с эмодзи, статусами и ссылками на источники. Для досье
+бот присылает готовый **PDF-отчёт** и полный **JSON**.
 
-The uploaded KasparovTool package contains many different OSINT modules. This Telegram build does **not** expose searches for private individuals, personal phone/email dossiers, face/photo identification, leaked credentials, or unauthorized scanning. The first working module is limited to public domain infrastructure diagnostics. Other safe modules can be added after a module-by-module review of the source and its intended use.
+## Доступ
 
-## Local run
+- Обязательная подписка на канал (`CHANNEL_ID`), проверка кнопкой.
+- Тарифы: пробный, 1 день, 7 дней, 30 дней, пакеты 50 и 200 запросов.
+- Доступ = активная подписка **или** остаток запросов на балансе.
+- Покупка и продление — только через **@kasparovtoolsup**.
+- Админ выдаёт подписку в 2 клика: «Админ-панель» → пользователь → тариф.
 
-1. Install Python 3.12.
+## Структура
+
+```
+app.py                 — Telegram-хендлеры, FSM, админ-панель
+bot/config.py          — конфигурация из .env
+bot/plans.py           — тарифы
+bot/catalog.py         — каталог модулей и разделов
+bot/db.py              — SQLite: пользователи, подписки, баланс, заявки
+bot/engine.py          — маршрутизация запросов в PHP/Python
+bot/php_bridge.py      — запуск php/php и JSON-мост
+bot/extras.py          — крипто, GitHub, Wayback, дорки, ручные источники
+bot/formatting.py      — карточки результатов
+bot/keyboards.py       — инлайн-клавиатуры
+php/bridge.php         — PHP-мост к движку KasparovTool
+php/osint_sources.php  — оригинальный OSINT-движок
+php/lib/               — досье и PDF-рендер
+php/data/              — справочники и кэш
+php/php                — статический PHP 8.3 для Linux x86_64
+```
+
+## Локальный запуск
+
+1. Установите Python 3.12.
 2. `pip install -r requirements.txt`
-3. Copy `.env.example` to `.env` and fill values.
-4. Run `python app.py`.
+3. Скопируйте `.env.example` в `.env` и заполните значения.
+4. Запустите `python app.py`.
 
-## Amvera deployment
+Для локальной проверки на Windows можно указать `PHP_BIN` на portable-сборку:
 
-1. Create a bot with @BotFather and copy its token.
-2. Add the bot to your Telegram channel as an administrator (needed for reliable membership checks).
-3. Upload this folder to an Amvera project or push it to the project's Git repository.
-4. In Amvera environment variables set:
-   - `BOT_TOKEN`
-   - `CHANNEL_ID` (`@KasparovTool` for the public channel or numeric `-100...` for a private channel)
-   - `CHANNEL_URL`
-   - `ADMIN_IDS` (`8081759880` is already configured as the admin; comma-separated for multiple admins)
-   - `PRICE_PER_QUERY` (default: `4`, i.e. 4 RUB per request)
-   - `PAYMENT_DETAILS`
-   - `DATABASE_PATH=/data/kasparov_bot.sqlite3`
-5. Keep `amvera.yml` in the repository root and deploy.
-6. Use `/start` in Telegram. Admins can use `/admin`? The inline admin panel appears automatically for IDs in `ADMIN_IDS`.
+```
+PHP_BIN=C:\path\to\KasparovTool_Portable_v3_BuildKit_RGB\dist\runtime\php\php.exe
+```
 
-## Payment workflow
+Без `PHP_BIN` бот попробует `php/php.exe`, затем сборку на рабочем столе, затем `php` из `PATH`.
 
-1. User completes payment using the instructions in `PAYMENT_DETAILS`.
-2. User sends `/topup 25`; at 4 RUB per request, the bot displays a total of 100 RUB.
-3. Bot notifies all admins.
-4. After verifying the payment manually, an admin sends `/approve REQUEST_ID`.
-5. Credits are added and the user is notified.
+## Деплой на Amvera
 
-For direct automatic payments, a payment provider integration and its credentials/webhook setup must be added separately.
+1. Создайте бота у @BotFather и добавьте его администратором в канал.
+2. Загрузите проект в Amvera (Git или архив).
+3. Задайте переменные окружения:
 
-## Admin commands
+| Переменная | Значение |
+| --- | --- |
+| `BOT_TOKEN` | токен бота |
+| `CHANNEL_ID` | `@KasparovTool` или числовой ID приватного канала |
+| `CHANNEL_URL` | ссылка на канал |
+| `ADMIN_IDS` | Telegram ID админов через запятую |
+| `PAYMENT_CONTACT` | `kasparovtoolsup` |
+| `PAYMENT_URL` | `https://t.me/kasparovtoolsup` |
+| `DATABASE_PATH` | `/data/kasparov_bot.sqlite3` |
+| `DOSSIER_DIR` | `/data/dossiers` |
+| `REQUIRE_CHANNEL` | `true` / `false` |
 
-- `/addcredits USER_ID AMOUNT`
-- `/takecredits USER_ID AMOUNT`
-- `/approve REQUEST_ID`
-- `/pending`
-- `/users`
-- `/stats`
-- `/block USER_ID`
+4. `amvera.yml` уже настроен на Python 3.12 и persistence-диск `/data`.
+5. После деплоя откройте бота и нажмите `/start`.
 
-The bot's SQLite file is stored under `/data`; do not store it in the temporary application directory.
+PHP-бинарник `php/php` уже в проекте. Бот сам выставляет ему права на исполнение при первом
+запуске. Если нужен другой PHP, задайте `PHP_BIN`.
 
+## Админ-панель
 
-Default configuration in this package: channel `@KasparovTool` (`https://t.me/KasparovTool`) and administrator ID `8081759880`. You can override these with Amvera environment variables.
+Кнопка «🛠 Админ-панель» видна только ID из `ADMIN_IDS`.
+
+- 🎫 **Выдать подписку** — выбрать пользователя из списка или ввести ID, затем тариф.
+- ❌ **Снять подписку** — ввести ID.
+- 💰 **Заявки на оплату** — подтвердить или отклонить.
+- 👥 **Пользователи** — список с балансами и переходом к выдаче.
+- 📊 **Статистика** — пользователи, подписки, балансы, заявки.
+- 📢 **Рассылка** — сообщение всем пользователям.
+
+Команды для совместимости: `/grant ID PLAN`, `/revoke ID`, `/addcredits`, `/takecredits`,
+`/approve`, `/pending`, `/users`, `/stats`, `/block`, `/unblock`.
+
+## Важно
+
+Бот работает только с **открытыми источниками** и не продаёт доступ к утечкам: данные
+`breaches`/`leaks` вырезаются из ответов. Используйте сервис только для своих данных и
+запросов, на которые есть разрешение.
